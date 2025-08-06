@@ -143,7 +143,7 @@ git push origin main  # (manual)
 
    ```powershell
    # Your repository (public - dapat dimonitor AI assistant)
-   git remote add origin https://github.com/kairokua/asssa.git
+   git remote add origin https://github.com/kairokuaa/asssa.git
    git push -u origin main
    ```
 
