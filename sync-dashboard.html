@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>n8n Auto-Sync Dashboard</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        padding: 20px;
+      }
+      .container {
+        max-width: 1200px;
+        margin: 0 auto;
+        background: white;
+        border-radius: 15px;
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+        overflow: hidden;
+      }
+      .header {
+        background: linear-gradient(45deg, #ff6b6b, #4ecdc4);
+        color: white;
+        padding: 30px;
+        text-align: center;
+      }
+      .header h1 {
+        font-size: 2.5em;
+        margin-bottom: 10px;
+      }
+      .header p {
+        font-size: 1.1em;
+        opacity: 0.9;
+      }
+      .content {
+        padding: 30px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 20px;
+        margin-bottom: 30px;
+      }
+      .card {
+        background: #f8f9fa;
+        border-radius: 10px;
+        padding: 20px;
+        border-left: 5px solid #4ecdc4;
+        transition: transform 0.3s ease;
+      }
+      .card:hover {
+        transform: translateY(-5px);
+      }
+      .card h3 {
+        color: #333;
+        margin-bottom: 15px;
+        display: flex;
+        align-items: center;
+      }
+      .card h3::before {
+        content: "🔄";
+        margin-right: 10px;
+        font-size: 1.2em;
+      }
+      .status {
+        padding: 10px;
+        border-radius: 8px;
+        margin: 10px 0;
+        text-align: center;
+        font-weight: bold;
+      }
+      .status.success {
+        background: #d4edda;
+        color: #155724;
+        border: 1px solid #c3e6cb;
+      }
+      .status.error {
+        background: #f8d7da;
+        color: #721c24;
+        border: 1px solid #f5c6cb;
+      }
+      .status.info {
+        background: #cce8ff;
+        color: #004085;
+        border: 1px solid #b3d7ff;
+      }
+      .button {
+        background: linear-gradient(45deg, #ff6b6b, #4ecdc4);
+        color: white;
+        border: none;
+        padding: 12px 25px;
+        border-radius: 25px;
+        cursor: pointer;
+        font-size: 1em;
+        margin: 5px;
+        transition: all 0.3s ease;
+      }
+      .button:hover {
+        transform: scale(1.05);
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+      }
+      .log {
+        background: #2d3748;
+        color: #e2e8f0;
+        padding: 20px;
+        border-radius: 10px;
+        font-family: "Courier New", monospace;
+        height: 300px;
+        overflow-y: auto;
+        white-space: pre-wrap;
+      }
+      .controls {
+        text-align: center;
+        margin: 20px 0;
+      }
+      .workflow-status {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin: 10px 0;
+      }
+      .workflow-status .name {
+        font-weight: bold;
+      }
+      .workflow-status .badge {
+        padding: 5px 10px;
+        border-radius: 15px;
+        font-size: 0.8em;
+        font-weight: bold;
+      }
+      .badge.active {
+        background: #28a745;
+        color: white;
+      }
+      .badge.inactive {
+        background: #6c757d;
+        color: white;
+      }
+      .stats {
+        display: flex;
+        justify-content: space-around;
+        text-align: center;
+        margin: 20px 0;
+      }
+      .stat {
+        padding: 15px;
+      }
+      .stat .number {
+        font-size: 2em;
+        font-weight: bold;
+        color: #4ecdc4;
+      }
+      .stat .label {
+        font-size: 0.9em;
+        color: #666;
+        text-transform: uppercase;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="header">
+        <h1>🚀 n8n Auto-Sync Dashboard</h1>
+        <p>Real-time workflow synchronization & git integration</p>
+      </div>
+
+      <div class="content">
+        <div class="stats">
+          <div class="stat">
+            <div class="number" id="syncCount">0</div>
+            <div class="label">Syncs Today</div>
+          </div>
+          <div class="stat">
+            <div class="number" id="workflowCount">-</div>
+            <div class="label">Workflows</div>
+          </div>
+          <div class="stat">
+            <div class="number" id="lastSync">Never</div>
+            <div class="label">Last Sync</div>
+          </div>
+        </div>
+
+        <div class="grid">
+          <div class="card">
+            <h3>🔄 Auto-Sync Status</h3>
+            <div id="syncStatus" class="status info">Initializing...</div>
+            <div class="controls">
+              <button class="button" onclick="startAutoSync()">
+                Start Auto-Sync
+              </button>
+              <button class="button" onclick="stopAutoSync()">Stop</button>
+              <button class="button" onclick="manualSync()">Manual Sync</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>📊 Workflow Status</h3>
+            <div id="workflowList">Loading workflows...</div>
+            <div class="controls">
+              <button class="button" onclick="exportWorkflow()">Export</button>
+              <button class="button" onclick="importWorkflow()">Import</button>
+              <button class="button" onclick="refreshWorkflows()">
+                Refresh
+              </button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>🔧 Git Integration</h3>
+            <div id="gitStatus" class="status info">Checking git status...</div>
+            <div class="controls">
+              <button class="button" onclick="gitCommit()">Commit</button>
+              <button class="button" onclick="gitPush()">Push</button>
+              <button class="button" onclick="gitPull()">Pull</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>🧪 Test Workflow</h3>
+            <div id="testStatus" class="status info">Ready to test</div>
+            <div class="controls">
+              <button class="button" onclick="testWorkflow()">Test Now</button>
+              <button class="button" onclick="openN8n()">Open n8n</button>
+              <button class="button" onclick="viewLogs()">View Logs</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>📝 Live Log</h3>
+          <div id="liveLog" class="log">Waiting for activity...</div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      let autoSyncInterval;
+      let logUpdateInterval;
+
+      const log = document.getElementById("liveLog");
+      const syncStatus = document.getElementById("syncStatus");
+      const gitStatus = document.getElementById("gitStatus");
+      const workflowList = document.getElementById("workflowList");
+
+      function addLog(message, type = "info") {
+        const timestamp = new Date().toLocaleTimeString();
+        const prefix =
+          type === "error" ? "❌" : type === "success" ? "✅" : "ℹ️";
+        log.textContent += `[${timestamp}] ${prefix} ${message}\n`;
+        log.scrollTop = log.scrollHeight;
+      }
+
+      async function callPowerShell(script, args = "") {
+        try {
+          const response = await fetch("/api/powershell", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ script, args }),
+          });
+          return await response.json();
+        } catch (error) {
+          addLog(`PowerShell call failed: ${error.message}`, "error");
+          return { success: false, error: error.message };
+        }
+      }
+
+      async function startAutoSync() {
+        addLog("Starting auto-sync...", "info");
+        syncStatus.textContent = "Auto-sync starting...";
+        syncStatus.className = "status info";
+
+        // Start auto-sync in background
+        autoSyncInterval = setInterval(async () => {
+          addLog("Running auto-sync cycle...", "info");
+          const result = await callPowerShell(
+            "./auto-sync.ps1",
+            "-Action export"
+          );
+          if (result.success) {
+            addLog("Workflow exported successfully", "success");
+            updateSyncCount();
+          } else {
+            addLog("Auto-sync failed", "error");
+          }
+        }, 30000); // Every 30 seconds
+
+        syncStatus.textContent = "Auto-sync running";
+        syncStatus.className = "status success";
+      }
+
+      function stopAutoSync() {
+        if (autoSyncInterval) {
+          clearInterval(autoSyncInterval);
+          autoSyncInterval = null;
+          addLog("Auto-sync stopped", "info");
+          syncStatus.textContent = "Auto-sync stopped";
+          syncStatus.className = "status info";
+        }
+      }
+
+      async function manualSync() {
+        addLog("Starting manual sync...", "info");
+        const result = await callPowerShell("./auto-sync.ps1", "-Action sync");
+        if (result.success) {
+          addLog("Manual sync completed", "success");
+          updateSyncCount();
+        } else {
+          addLog("Manual sync failed", "error");
+        }
+      }
+
+      async function exportWorkflow() {
+        addLog("Exporting workflow...", "info");
+        const result = await callPowerShell(
+          "./auto-sync.ps1",
+          "-Action export"
+        );
+        if (result.success) {
+          addLog("Workflow exported to file", "success");
+        }
+      }
+
+      async function importWorkflow() {
+        addLog("Importing workflow...", "info");
+        const result = await callPowerShell(
+          "./auto-sync.ps1",
+          "-Action import"
+        );
+        if (result.success) {
+          addLog("Workflow imported to n8n", "success");
+        }
+      }
+
+      async function gitCommit() {
+        addLog("Committing changes...", "info");
+        const result = await callPowerShell("./git-sync.ps1", "-Action commit");
+        if (result.success) {
+          addLog("Changes committed to git", "success");
+        }
+      }
+
+      async function gitPush() {
+        addLog("Pushing to remote...", "info");
+        const result = await callPowerShell("./git-sync.ps1", "-Action push");
+        if (result.success) {
+          addLog("Pushed to remote repository", "success");
+        }
+      }
+
+      async function gitPull() {
+        addLog("Pulling from remote...", "info");
+        const result = await callPowerShell("./git-sync.ps1", "-Action pull");
+        if (result.success) {
+          addLog("Pulled from remote repository", "success");
+        }
+      }
+
+      async function testWorkflow() {
+        addLog("Testing workflow...", "info");
+        try {
+          const response = await fetch(
+            "http://localhost:5678/webhook/generate-prompt",
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                prompt: "Test from dashboard",
+                type: "general",
+                creativity: 0.7,
+                language: "Indonesian",
+              }),
+            }
+          );
+
+          const result = await response.json();
+          if (result.enhanced_prompt) {
+            addLog("Workflow test successful!", "success");
+            document.getElementById("testStatus").textContent =
+              "Test passed ✅";
+            document.getElementById("testStatus").className = "status success";
+          } else {
+            addLog("Workflow test returned empty response", "error");
+            document.getElementById("testStatus").textContent =
+              "Test failed ❌";
+            document.getElementById("testStatus").className = "status error";
+          }
+        } catch (error) {
+          addLog(`Workflow test failed: ${error.message}`, "error");
+        }
+      }
+
+      function openN8n() {
+        window.open("http://localhost:5678", "_blank");
+      }
+
+      function viewLogs() {
+        addLog("Opening execution logs...", "info");
+        window.open("http://localhost:5678/executions", "_blank");
+      }
+
+      async function refreshWorkflows() {
+        addLog("Refreshing workflow list...", "info");
+        try {
+          const response = await fetch("http://localhost:5678/rest/workflows");
+          const data = await response.json();
+
+          let html = "";
+          data.data.forEach((workflow) => {
+            const status = workflow.active ? "active" : "inactive";
+            html += `
+                        <div class="workflow-status">
+                            <span class="name">${workflow.name}</span>
+                            <span class="badge ${status}">${status}</span>
+                        </div>
+                    `;
+          });
+
+          workflowList.innerHTML = html;
+          document.getElementById("workflowCount").textContent =
+            data.data.length;
+          addLog(`Found ${data.data.length} workflows`, "success");
+        } catch (error) {
+          addLog("Failed to fetch workflows", "error");
+          workflowList.innerHTML =
+            '<div class="status error">Failed to load workflows</div>';
+        }
+      }
+
+      function updateSyncCount() {
+        const count =
+          parseInt(document.getElementById("syncCount").textContent) + 1;
+        document.getElementById("syncCount").textContent = count;
+        document.getElementById("lastSync").textContent =
+          new Date().toLocaleTimeString();
+      }
+
+      // Initialize
+      document.addEventListener("DOMContentLoaded", () => {
+        addLog("Dashboard initialized", "success");
+        refreshWorkflows();
+
+        // Check git status
+        callPowerShell("git status --short").then((result) => {
+          if (result.success) {
+            gitStatus.textContent = result.output || "Working directory clean";
+            gitStatus.className = "status success";
+          } else {
+            gitStatus.textContent = "Git not initialized";
+            gitStatus.className = "status error";
+          }
+        });
+      });
+    </script>
+  </body>
+</html>

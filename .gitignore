@@ -1,0 +1,24 @@
+# n8n data files
+n8n_data/database.sqlite
+n8n_data/crash.journal
+n8n_data/n8nEventLog.log
+n8n_data/binaryData/
+n8n_data/credentials/
+n8n_data/ssh/
+
+# Docker volumes
+.env.local
+
+# Logs
+*.log
+
+# Temporary files
+*.tmp
+*.temp
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# AI Assistant temp files
+AI-ASSISTANT-REPORT.md

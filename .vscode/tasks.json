@@ -1,0 +1,62 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Start Auto-Sync",
+            "type": "shell",
+            "command": "powershell",
+            "args": ["-File", "./auto-sync.ps1", "-Action", "sync"],
+            "group": "build",
+            "isBackground": true,
+            "presentation": {
+                "echo": true,
+                "reveal": "always",
+                "focus": false,
+                "panel": "new",
+                "showReuseMessage": true,
+                "clear": false
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Export Workflow",
+            "type": "shell",
+            "command": "powershell",
+            "args": ["-File", "./auto-sync.ps1", "-Action", "export"],
+            "group": "build",
+            "isBackground": false
+        },
+        {
+            "label": "Import Workflow",
+            "type": "shell",
+            "command": "powershell",
+            "args": ["-File", "./auto-sync.ps1", "-Action", "import"],
+            "group": "build",
+            "isBackground": false
+        },
+        {
+            "label": "Git Push",
+            "type": "shell",
+            "command": "powershell",
+            "args": ["-File", "./git-sync.ps1", "-Action", "push"],
+            "group": "build",
+            "isBackground": false
+        },
+        {
+            "label": "Git Pull & Import",
+            "type": "shell",
+            "command": "powershell",
+            "args": ["-File", "./git-sync.ps1", "-Action", "pull"],
+            "group": "build",
+            "isBackground": false
+        },
+        {
+            "label": "Open Sync Dashboard",
+            "type": "shell",
+            "command": "start",
+            "args": ["sync-dashboard.html"],
+            "group": "test",
+            "isBackground": false
+        }
+    ]
+}

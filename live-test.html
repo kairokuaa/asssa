@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>n8n Prompt Generator - Live Test</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        max-width: 800px;
+        margin: 0 auto;
+        padding: 20px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+      }
+      .container {
+        background: rgba(255, 255, 255, 0.1);
+        padding: 30px;
+        border-radius: 15px;
+        backdrop-filter: blur(10px);
+      }
+      .form-group {
+        margin-bottom: 15px;
+      }
+      label {
+        display: block;
+        margin-bottom: 5px;
+        font-weight: bold;
+      }
+      input,
+      select,
+      textarea {
+        width: 100%;
+        padding: 10px;
+        border: none;
+        border-radius: 5px;
+        background: rgba(255, 255, 255, 0.9);
+        color: #333;
+      }
+      button {
+        background: #ff6b6b;
+        color: white;
+        padding: 12px 30px;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+        font-size: 16px;
+        transition: background 0.3s;
+      }
+      button:hover {
+        background: #ee5a52;
+      }
+      .result {
+        margin-top: 20px;
+        padding: 15px;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 5px;
+        word-wrap: break-word;
+      }
+      .success {
+        color: #4ecdc4;
+      }
+      .error {
+        color: #ff6b6b;
+      }
+      .loading {
+        color: #feca57;
+      }
+      .status {
+        position: fixed;
+        top: 10px;
+        right: 10px;
+        padding: 10px;
+        border-radius: 5px;
+        font-weight: bold;
+      }
+      .auto-refresh {
+        background: rgba(255, 255, 255, 0.1);
+        padding: 10px;
+        border-radius: 5px;
+        margin-bottom: 20px;
+        text-align: center;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>🚀 n8n Prompt Generator - Live Test</h1>
+
+      <div class="auto-refresh">
+        <label>
+          <input type="checkbox" id="autoRefresh" checked />
+          Auto-refresh every
+          <select id="refreshInterval">
+            <option value="5000">5 seconds</option>
+            <option value="10000" selected>10 seconds</option>
+            <option value="30000">30 seconds</option>
+          </select>
+        </label>
+      </div>
+
+      <form id="promptForm">
+        <div class="form-group">
+          <label for="prompt">Prompt:</label>
+          <textarea
+            id="prompt"
+            rows="3"
+            placeholder="Enter your prompt here..."
+            required
+          >
+Bagaimana cara belajar programming yang efektif?</textarea
+          >
+        </div>
+
+        <div class="form-group">
+          <label for="type">Type:</label>
+          <select id="type">
+            <option value="general">General</option>
+            <option value="educational" selected>Educational</option>
+            <option value="creative-writing">Creative Writing</option>
+            <option value="technical">Technical</option>
+            <option value="marketing">Marketing</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="creativity">Creativity Level (0.1-1.0):</label>
+          <input
+            type="range"
+            id="creativity"
+            min="0.1"
+            max="1.0"
+            step="0.1"
+            value="0.7"
+            oninput="document.getElementById('creativityValue').textContent = this.value"
+          />
+          <span>Value: <span id="creativityValue">0.7</span></span>
+        </div>
+
+        <div class="form-group">
+          <label for="language">Language:</label>
+          <select id="language">
+            <option value="Indonesian" selected>Indonesian</option>
+            <option value="English">English</option>
+          </select>
+        </div>
+
+        <button type="submit">🎯 Generate Prompt</button>
+        <button type="button" onclick="testConnection()">
+          🔧 Test Connection
+        </button>
+      </form>
+
+      <div id="status" class="status"></div>
+      <div id="result" class="result" style="display: none"></div>
+    </div>
+
+    <script>
+      const API_URL = "http://localhost:5678/webhook/generate-prompt";
+      let autoRefreshTimer;
+      let lastTestTime = 0;
+
+      // Auto-refresh functionality
+      function startAutoRefresh() {
+        const checkbox = document.getElementById("autoRefresh");
+        const interval = parseInt(
+          document.getElementById("refreshInterval").value
+        );
+
+        if (checkbox.checked) {
+          autoRefreshTimer = setInterval(() => {
+            // Only auto-test if it's been more than 30 seconds since last manual test
+            if (Date.now() - lastTestTime > 30000) {
+              autoTestConnection();
+            }
+          }, interval);
+          updateStatus("🔄 Auto-refresh enabled", "loading");
+        } else {
+          clearInterval(autoRefreshTimer);
+          updateStatus("⏸️ Auto-refresh disabled", "error");
+        }
+      }
+
+      // Update status indicator
+      function updateStatus(message, type) {
+        const status = document.getElementById("status");
+        status.textContent = message;
+        status.className = `status ${type}`;
+      }
+
+      // Test connection automatically
+      async function autoTestConnection() {
+        try {
+          const response = await fetch(API_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              prompt: "ping",
+              type: "general",
+              creativity: 0.5,
+              language: "Indonesian",
+            }),
+          });
+
+          if (response.ok) {
+            updateStatus("✅ n8n API is running", "success");
+          } else {
+            updateStatus("⚠️ n8n API responded with error", "error");
+          }
+        } catch (error) {
+          updateStatus("❌ n8n API not accessible", "error");
+        }
+      }
+
+      // Manual test connection
+      async function testConnection() {
+        lastTestTime = Date.now();
+        updateStatus("🔄 Testing connection...", "loading");
+
+        try {
+          const response = await fetch(API_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              prompt: "Connection test",
+              type: "general",
+              creativity: 0.5,
+              language: "Indonesian",
+            }),
+          });
+
+          if (response.ok) {
+            const data = await response.json();
+            updateStatus("✅ Connection successful!", "success");
+
+            const result = document.getElementById("result");
+            result.style.display = "block";
+            result.innerHTML = `
+                        <h3>✅ Connection Test Result:</h3>
+                        <p><strong>Status:</strong> Connected</p>
+                        <p><strong>Enhanced Prompt:</strong> ${
+                          data.enhanced_prompt || "N/A"
+                        }</p>
+                        <p><strong>Response Time:</strong> ${
+                          Date.now() - lastTestTime
+                        }ms</p>
+                    `;
+          } else {
+            throw new Error(`HTTP ${response.status}`);
+          }
+        } catch (error) {
+          updateStatus("❌ Connection failed", "error");
+
+          const result = document.getElementById("result");
+          result.style.display = "block";
+          result.innerHTML = `
+                    <h3>❌ Connection Test Failed:</h3>
+                    <p><strong>Error:</strong> ${error.message}</p>
+                    <p><strong>Troubleshooting:</strong></p>
+                    <ul>
+                        <li>Check if n8n is running: <a href="http://localhost:5678" target="_blank" style="color: #4ecdc4;">http://localhost:5678</a></li>
+                        <li>Verify workflow is imported and activated</li>
+                        <li>Check Docker containers: <code>docker ps</code></li>
+                    </ul>
+                `;
+        }
+      }
+
+      // Main form submission
+      document
+        .getElementById("promptForm")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+          lastTestTime = Date.now();
+
+          const data = {
+            prompt: document.getElementById("prompt").value,
+            type: document.getElementById("type").value,
+            creativity: parseFloat(document.getElementById("creativity").value),
+            language: document.getElementById("language").value,
+          };
+
+          updateStatus("🔄 Generating prompt...", "loading");
+
+          try {
+            const response = await fetch(API_URL, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(data),
+            });
+
+            if (!response.ok) {
+              throw new Error(
+                `HTTP ${response.status}: ${response.statusText}`
+              );
+            }
+
+            const result = await response.json();
+            updateStatus("✅ Prompt generated successfully!", "success");
+
+            document.getElementById("result").style.display = "block";
+            document.getElementById("result").innerHTML = `
+                    <h3>🎯 Generated Prompt Result:</h3>
+                    <div style="margin-bottom: 15px;">
+                        <strong>Original:</strong><br>
+                        <em style="color: #feca57;">${
+                          result.original_prompt || data.prompt
+                        }</em>
+                    </div>
+                    <div style="margin-bottom: 15px;">
+                        <strong>Enhanced:</strong><br>
+                        <span style="color: #4ecdc4;">${
+                          result.enhanced_prompt ||
+                          "No enhanced prompt available"
+                        }</span>
+                    </div>
+                    ${
+                      result.ai_response
+                        ? `
+                    <div style="margin-bottom: 15px;">
+                        <strong>AI Response:</strong><br>
+                        <span style="color: #ff9ff3;">${result.ai_response}</span>
+                    </div>
+                    `
+                        : ""
+                    }
+                    <div style="font-size: 0.9em; color: #95a5a6;">
+                        <strong>Metadata:</strong><br>
+                        Type: ${result.metadata?.prompt_type || data.type} | 
+                        Creativity: ${
+                          result.metadata?.creativity_level || data.creativity
+                        } | 
+                        Language: ${result.metadata?.language || data.language}
+                        ${
+                          result.metadata?.ai_model_used
+                            ? ` | Model: ${result.metadata.ai_model_used}`
+                            : ""
+                        }
+                        ${
+                          result.metadata?.tokens_used
+                            ? ` | Tokens: ${result.metadata.tokens_used}`
+                            : ""
+                        }
+                    </div>
+                `;
+          } catch (error) {
+            updateStatus("❌ Error generating prompt", "error");
+
+            document.getElementById("result").style.display = "block";
+            document.getElementById("result").innerHTML = `
+                    <h3>❌ Error:</h3>
+                    <p style="color: #ff6b6b;">${error.message}</p>
+                    <p><strong>Troubleshooting Steps:</strong></p>
+                    <ol>
+                        <li>Verify n8n is running: <a href="http://localhost:5678" target="_blank" style="color: #4ecdc4;">Open n8n Dashboard</a></li>
+                        <li>Check if workflow is imported and activated</li>
+                        <li>Verify webhook URL: <code>http://localhost:5678/webhook/generate-prompt</code></li>
+                        <li>Test with PowerShell script: <code>.\\test-quick.ps1</code></li>
+                    </ol>
+                `;
+          }
+        });
+
+      // Event listeners for auto-refresh
+      document
+        .getElementById("autoRefresh")
+        .addEventListener("change", startAutoRefresh);
+      document
+        .getElementById("refreshInterval")
+        .addEventListener("change", startAutoRefresh);
+
+      // Initialize
+      window.addEventListener("load", () => {
+        startAutoRefresh();
+        // Initial connection test
+        setTimeout(autoTestConnection, 1000);
+      });
+
+      // Cleanup on page unload
+      window.addEventListener("beforeunload", () => {
+        clearInterval(autoRefreshTimer);
+      });
+    </script>
+  </body>
+</html>
