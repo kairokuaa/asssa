@@ -142,12 +142,8 @@ git push origin main  # (manual)
 4. **Setup Remote Repository:**
 
    ```powershell
-   # Option 1: Your own repository
-   git remote add origin https://github.com/yourusername/n8n-workflows.git
-   git push -u origin main
-
-   # Option 2: Shared repository (for collaboration with AI assistant)
-   git remote add origin https://github.com/n8n-community/prompt-generator-workflows.git
+   # Your repository (public - dapat dimonitor AI assistant)
+   git remote add origin https://github.com/kairokua/asssa.git
    git push -u origin main
    ```
 
